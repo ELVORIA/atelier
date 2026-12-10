@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { auth, googleProvider } from './firebase';
 import { DEFAULT_LEGAL_CONFIG, SEED_PRODUCTS } from './data/seedData';
@@ -8,8 +8,14 @@ import {
   fetchStoreLegalConfig,
 } from './services/firestoreService';
 import type { CartItem, PolicyKey, Product, StoreLegalConfig } from './types/store';
+import {
+  navigateToHash,
+  parseHash,
+  type ActiveRoute,
+  type AdminTab,
+} from './utils/router';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { Navbar, type ActiveRoute } from './components/Navbar';
+import { Navbar } from './components/Navbar';
 import { Storefront } from './components/Storefront';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { CartDrawer } from './components/CartDrawer';
@@ -33,15 +39,53 @@ function loadInitialCart(): CartItem[] {
 }
 
 export default function App() {
-  const [activeRoute, setActiveRoute] = useState<ActiveRoute>('store');
-  const [activePolicy, setActivePolicy] = useState<PolicyKey>('privacy');
+  const initialParsed = useMemo(() => parseHash(window.location.hash), []);
+  const [activeRoute, setActiveRoute] = useState<ActiveRoute>(initialParsed.route);
+  const [activePolicy, setActivePolicy] = useState<PolicyKey>(initialParsed.policy ?? 'privacy');
+  const [adminTab, setAdminTab] = useState<AdminTab>(initialParsed.adminTab ?? 'orders');
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(
+    initialParsed.productId ?? null
+  );
   const [products, setProducts] = useState<Product[]>(SEED_PRODUCTS);
   const [catalogFromCloud, setCatalogFromCloud] = useState(false);
   const [legalConfig, setLegalConfig] = useState<StoreLegalConfig>(DEFAULT_LEGAL_CONFIG);
 
   const [cart, setCart] = useState<CartItem[]>(loadInitialCart);
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+
+  const selectedProduct = useMemo(
+    () => (selectedProductId ? products.find((p) => p.id === selectedProductId) ?? null : null),
+    [products, selectedProductId]
+  );
+
+  useEffect(() => {
+    const syncFromHash = () => {
+      const parsed = parseHash(window.location.hash);
+      setActiveRoute(parsed.route);
+      if (parsed.policy) setActivePolicy(parsed.policy);
+      if (parsed.adminTab) setAdminTab(parsed.adminTab);
+      setSelectedProductId(parsed.productId ?? null);
+    };
+    window.addEventListener('hashchange', syncFromHash);
+    return () => window.removeEventListener('hashchange', syncFromHash);
+  }, []);
+
+  useEffect(() => {
+    const brand = legalConfig.brandName || 'SỢI ATELIER';
+    if (selectedProduct) {
+      document.title = `${selectedProduct.name} — ${brand}`;
+    } else if (activeRoute === 'checkout') {
+      document.title = `Thanh toán — ${brand}`;
+    } else if (activeRoute === 'orders') {
+      document.title = `Tra cứu đơn hàng — ${brand}`;
+    } else if (activeRoute === 'policies') {
+      document.title = `Chính sách & Điều khoản — ${brand}`;
+    } else if (activeRoute === 'admin') {
+      document.title = `Quản trị — ${brand}`;
+    } else {
+      document.title = `${brand} — Thời Trang Tối Giản & Thanh Toán Trực Tuyến`;
+    }
+  }, [activeRoute, legalConfig.brandName, selectedProduct]);
 
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -171,12 +215,37 @@ export default function App() {
   const handleOpenPolicy = (policy: PolicyKey) => {
     setActivePolicy(policy);
     setActiveRoute('policies');
+    setSelectedProductId(null);
+    navigateToHash({ route: 'policies', policy });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNavigate = (route: ActiveRoute) => {
     setActiveRoute(route);
+    setSelectedProductId(null);
+    if (route === 'policies') {
+      navigateToHash({ route: 'policies', policy: activePolicy });
+    } else if (route === 'admin') {
+      navigateToHash({ route: 'admin', adminTab });
+    } else {
+      navigateToHash({ route });
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectProduct = (product: Product) => {
+    setSelectedProductId(product.id);
+    navigateToHash({ route: 'store', productId: product.id });
+  };
+
+  const handleCloseProduct = () => {
+    setSelectedProductId(null);
+    navigateToHash({ route: 'store' });
+  };
+
+  const handleAdminTabChange = (tab: AdminTab) => {
+    setAdminTab(tab);
+    navigateToHash({ route: 'admin', adminTab: tab });
   };
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -196,7 +265,7 @@ export default function App() {
           {activeRoute === 'store' && (
             <Storefront
               products={products}
-              onSelectProduct={setSelectedProduct}
+              onSelectProduct={handleSelectProduct}
               onQuickAdd={handleQuickAdd}
               onOpenPolicy={handleOpenPolicy}
             />
@@ -235,6 +304,7 @@ export default function App() {
             <PoliciesView
               legalConfig={legalConfig}
               initialPolicy={activePolicy}
+              onSelectPolicy={handleOpenPolicy}
               user={user}
               onSignIn={handleSignIn}
               onNotify={showToast}
@@ -249,6 +319,8 @@ export default function App() {
               products={products}
               catalogFromCloud={catalogFromCloud}
               legalConfig={legalConfig}
+              initialTab={adminTab}
+              onTabChange={handleAdminTabChange}
               onSignIn={handleSignIn}
               onRefreshStoreData={loadPublicStoreData}
               onNotify={showToast}
@@ -264,7 +336,7 @@ export default function App() {
 
         <ProductDetailModal
           product={selectedProduct}
-          onClose={() => setSelectedProduct(null)}
+          onClose={handleCloseProduct}
           onAddToCart={handleAddToCart}
           onOpenPolicy={handleOpenPolicy}
         />

@@ -1,6 +1,7 @@
 import { ShoppingBag } from 'lucide-react';
+import { buildHash, type ActiveRoute } from '../utils/router';
 
-export type ActiveRoute = 'store' | 'checkout' | 'orders' | 'policies' | 'admin';
+export type { ActiveRoute };
 
 interface NavbarProps {
   brandName: string;
@@ -28,13 +29,16 @@ export function Navbar({
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-zinc-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
         {/* Zone 1: Single-element Brand Wordmark */}
-        <button
-          type="button"
-          onClick={() => onNavigate('store')}
+        <a
+          href={buildHash({ route: 'store' })}
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate('store');
+          }}
           className="font-serif text-xl sm:text-2xl font-semibold tracking-wide text-zinc-950 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-950"
         >
           {brandName}
-        </button>
+        </a>
 
         {/* Zone 2: 4 Concise Single-Line Text Navigation Links */}
         <nav
@@ -45,10 +49,13 @@ export function Navbar({
             const isActive =
               activeRoute === item.route || (activeRoute === 'checkout' && item.route === 'store');
             return (
-              <button
+              <a
                 key={item.route}
-                type="button"
-                onClick={() => onNavigate(item.route)}
+                href={buildHash({ route: item.route })}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate(item.route);
+                }}
                 className={`whitespace-nowrap shrink-0 py-1 border-b transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-950 ${
                   isActive
                     ? 'text-zinc-950 border-zinc-950'
@@ -56,7 +63,7 @@ export function Navbar({
                 }`}
               >
                 {item.label}
-              </button>
+              </a>
             );
           })}
         </nav>
@@ -81,16 +88,19 @@ export function Navbar({
         className="md:hidden flex items-center justify-around border-t border-zinc-100 px-3 h-9 text-xs font-medium text-zinc-600 bg-white overflow-x-auto"
       >
         {navItems.map((item) => (
-          <button
+          <a
             key={item.route}
-            type="button"
-            onClick={() => onNavigate(item.route)}
+            href={buildHash({ route: item.route })}
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate(item.route);
+            }}
             className={`whitespace-nowrap shrink-0 px-2 py-1 ${
               activeRoute === item.route ? 'text-zinc-950 font-semibold' : 'text-zinc-600'
             }`}
           >
             {item.label}
-          </button>
+          </a>
         ))}
       </nav>
     </header>

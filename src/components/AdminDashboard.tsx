@@ -31,6 +31,7 @@ import {
   PAYMENT_STATUS_META,
   TICKET_TYPE_LABELS,
 } from '../utils/format';
+import { buildHash, type AdminTab } from '../utils/router';
 
 interface AdminDashboardProps {
   user: User | null;
@@ -39,12 +40,12 @@ interface AdminDashboardProps {
   products: Product[];
   catalogFromCloud: boolean;
   legalConfig: StoreLegalConfig;
+  initialTab?: AdminTab;
+  onTabChange?: (tab: AdminTab) => void;
   onSignIn: () => Promise<void>;
   onRefreshStoreData: () => Promise<void>;
   onNotify: (msg: string) => void;
 }
-
-type AdminTab = 'orders' | 'products' | 'legal' | 'compliance';
 
 const PROHIBITED_AD_WORDS = ['hàng đầu', 'số 1', 'số một', 'tốt nhất', 'duy nhất'];
 
@@ -73,11 +74,17 @@ export function AdminDashboard({
   products,
   catalogFromCloud,
   legalConfig,
+  initialTab = 'orders',
+  onTabChange,
   onSignIn,
   onRefreshStoreData,
   onNotify,
 }: AdminDashboardProps) {
-  const [activeTab, setActiveTab] = useState<AdminTab>('orders');
+  const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [consentLogs, setConsentLogs] = useState<ConsentLogRecord[]>([]);
   const [tickets, setTickets] = useState<SupportTicketRecord[]>([]);
@@ -416,10 +423,14 @@ export function AdminDashboard({
             { key: 'compliance', label: `Nhật ký Đồng ý & Khiếu nại (${tickets.length})` },
           ] as { key: AdminTab; label: string }[]
         ).map((tab) => (
-          <button
+          <a
             key={tab.key}
-            type="button"
-            onClick={() => setActiveTab(tab.key)}
+            href={buildHash({ route: 'admin', adminTab: tab.key })}
+            onClick={(e) => {
+              e.preventDefault();
+              setActiveTab(tab.key);
+              onTabChange?.(tab.key);
+            }}
             className={`px-4 py-2 text-xs sm:text-sm font-medium border whitespace-nowrap shrink-0 transition-colors ${
               activeTab === tab.key
                 ? 'bg-zinc-950 text-white border-zinc-950'
@@ -427,7 +438,7 @@ export function AdminDashboard({
             }`}
           >
             {tab.label}
-          </button>
+          </a>
         ))}
       </div>
 

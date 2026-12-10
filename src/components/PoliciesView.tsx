@@ -4,10 +4,12 @@ import { buildLegalPolicies } from '../data/seedData';
 import { fetchConsentLogs, submitPrivacyRequest } from '../services/firestoreService';
 import type { ConsentLogRecord, PolicyKey, StoreLegalConfig } from '../types/store';
 import { formatDateTime } from '../utils/format';
+import { buildHash } from '../utils/router';
 
 interface PoliciesViewProps {
   legalConfig: StoreLegalConfig;
   initialPolicy: PolicyKey;
+  onSelectPolicy?: (policy: PolicyKey) => void;
   user: User | null;
   onSignIn: () => Promise<void>;
   onNotify: (msg: string) => void;
@@ -25,6 +27,7 @@ const POLICY_ORDER: PolicyKey[] = [
 export function PoliciesView({
   legalConfig,
   initialPolicy,
+  onSelectPolicy,
   user,
   onSignIn,
   onNotify,
@@ -95,18 +98,22 @@ export function PoliciesView({
               const doc = policies[key];
               const active = selectedKey === key;
               return (
-                <button
+                <a
                   key={key}
-                  type="button"
-                  onClick={() => setSelectedKey(key)}
-                  className={`w-full text-left px-4 py-3.5 text-sm transition-colors ${
+                  href={buildHash({ route: 'policies', policy: key })}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setSelectedKey(key);
+                    onSelectPolicy?.(key);
+                  }}
+                  className={`block w-full text-left px-4 py-3.5 text-sm transition-colors ${
                     active
                       ? 'bg-zinc-950 text-white font-medium'
                       : 'bg-white text-zinc-700 hover:bg-[#FAFAFA] hover:text-zinc-950'
                   }`}
                 >
                   {doc.title}
-                </button>
+                </a>
               );
             })}
           </nav>

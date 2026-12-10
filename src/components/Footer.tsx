@@ -1,5 +1,6 @@
 import { ExternalLink, ShieldCheck } from 'lucide-react';
 import type { PolicyKey, StoreLegalConfig } from '../types/store';
+import { buildHash } from '../utils/router';
 
 interface FooterProps {
   legalConfig: StoreLegalConfig;
@@ -45,58 +46,76 @@ export function Footer({ legalConfig, onOpenPolicy, onNavigateOrders }: FooterPr
             </h3>
             <ul className="space-y-2 text-xs">
               <li>
-                <button
-                  type="button"
-                  onClick={() => onOpenPolicy('privacy')}
+                <a
+                  href={buildHash({ route: 'policies', policy: 'privacy' })}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenPolicy('privacy');
+                  }}
                   className="hover:text-zinc-950 hover:underline underline-offset-4"
                 >
                   Chính sách Bảo mật & Bảo vệ Dữ liệu Cá nhân
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onOpenPolicy('terms')}
+                <a
+                  href={buildHash({ route: 'policies', policy: 'terms' })}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenPolicy('terms');
+                  }}
                   className="hover:text-zinc-950 hover:underline underline-offset-4"
                 >
                   Điều kiện Giao dịch chung & Quyền Người tiêu dùng
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onOpenPolicy('payment_shipping')}
+                <a
+                  href={buildHash({ route: 'policies', policy: 'payment_shipping' })}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenPolicy('payment_shipping');
+                  }}
                   className="hover:text-zinc-950 hover:underline underline-offset-4"
                 >
                   Chính sách Thanh toán & Giao nhận
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onOpenPolicy('return_refund')}
+                <a
+                  href={buildHash({ route: 'policies', policy: 'return_refund' })}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenPolicy('return_refund');
+                  }}
                   className="hover:text-zinc-950 hover:underline underline-offset-4"
                 >
                   Chính sách Đổi trả & Hoàn tiền (Điều 25 Luật BVQLNTD)
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onOpenPolicy('complaints')}
+                <a
+                  href={buildHash({ route: 'policies', policy: 'complaints' })}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenPolicy('complaints');
+                  }}
                   className="hover:text-zinc-950 hover:underline underline-offset-4"
                 >
                   Chính sách Tiếp nhận & Giải quyết Khiếu nại
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onOpenPolicy('promotions')}
+                <a
+                  href={buildHash({ route: 'policies', policy: 'promotions' })}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenPolicy('promotions');
+                  }}
                   className="hover:text-zinc-950 hover:underline underline-offset-4"
                 >
                   Thể lệ Chương trình Khuyến mại
-                </button>
+                </a>
               </li>
             </ul>
           </div>
@@ -129,20 +148,26 @@ export function Footer({ legalConfig, onOpenPolicy, onNavigateOrders }: FooterPr
             </div>
 
             <div className="flex flex-col gap-1.5 text-xs">
-              <button
-                type="button"
-                onClick={() => onOpenPolicy('privacy')}
+              <a
+                href={buildHash({ route: 'policies', policy: 'privacy' })}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpenPolicy('privacy');
+                }}
                 className="text-left text-zinc-700 hover:text-zinc-950 underline underline-offset-4"
               >
                 Quản lý dữ liệu cá nhân & Rút lại đồng ý
-              </button>
-              <button
-                type="button"
-                onClick={onNavigateOrders}
+              </a>
+              <a
+                href={buildHash({ route: 'orders' })}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigateOrders();
+                }}
                 className="text-left text-zinc-700 hover:text-zinc-950 underline underline-offset-4"
               >
                 Tra cứu đơn hàng & Gửi khiếu nại
-              </button>
+              </a>
             </div>
           </div>
         </div>
