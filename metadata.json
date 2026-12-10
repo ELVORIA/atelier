@@ -1,0 +1,6 @@
+{
+  "name": "SỢI ATELIER — Thời Trang Tối Giản & Thanh Toán Trực Tuyến",
+  "description": "Website đặt hàng thời trang ứng dụng cao cấp tối giản SỢI ATELIER tích hợp giỏ hàng, thanh toán Visa, PayPal, MoMo, VietQR chuẩn NAPAS, tra cứu đơn hàng, quản trị Admin và tuân thủ đầy đủ quy định TMĐT Việt Nam.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

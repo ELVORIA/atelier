@@ -1,0 +1,368 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isRootAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'chibaliskt23001@gmail.com';
+    }
+
+    function isAdmin() {
+      return isRootAdmin() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'sku', 'name', 'category', 'categoryLabel', 'shortDescription',
+          'material', 'careInstructions', 'priceVnd', 'originalPriceVnd',
+          'vatIncluded', 'vatRate', 'promoStartDate', 'promoEndDate', 'promoTerms',
+          'sizes', 'colors', 'stock', 'imageUrl', 'featured', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sku', 'name', 'category', 'categoryLabel', 'shortDescription',
+          'material', 'careInstructions', 'priceVnd', 'originalPriceVnd',
+          'vatIncluded', 'vatRate', 'promoStartDate', 'promoEndDate', 'promoTerms',
+          'sizes', 'colors', 'stock', 'imageUrl', 'featured', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && data.sku is string && data.sku.size() >= 3 && data.sku.size() <= 32 && data.sku.matches('^[A-Z0-9\\-]+$')
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 140
+        && data.category in ['ao-khoac', 'so-mi-len', 'quan-au', 'dam-vay']
+        && data.categoryLabel is string && data.categoryLabel.size() >= 2 && data.categoryLabel.size() <= 60
+        && data.shortDescription is string && data.shortDescription.size() >= 5 && data.shortDescription.size() <= 300
+        && data.material is string && data.material.size() >= 3 && data.material.size() <= 200
+        && data.careInstructions is string && data.careInstructions.size() >= 3 && data.careInstructions.size() <= 300
+        && data.priceVnd is number && data.priceVnd >= 10000 && data.priceVnd <= 200000000
+        && data.originalPriceVnd is number && data.originalPriceVnd >= 0 && data.originalPriceVnd <= 200000000
+        && data.vatIncluded is bool && data.vatIncluded == true
+        && data.vatRate is number && data.vatRate >= 0 && data.vatRate <= 0.2
+        && data.promoStartDate is string && data.promoStartDate.size() <= 30
+        && data.promoEndDate is string && data.promoEndDate.size() <= 30
+        && data.promoTerms is string && data.promoTerms.size() <= 500
+        // Compliance Item #7: Discounted strikethrough prices must declare start/end dates & promo terms
+        && (
+          data.originalPriceVnd <= data.priceVnd
+          || (data.promoStartDate.size() >= 8 && data.promoEndDate.size() >= 8 && data.promoTerms.size() >= 10)
+        )
+        && data.sizes is list && data.sizes.size() >= 1 && data.sizes.size() <= 8 && data.sizes[0] is string
+        && data.colors is list && data.colors.size() >= 1 && data.colors.size() <= 6 && data.colors[0] is string
+        && data.stock is number && data.stock >= 0 && data.stock <= 10000
+        && data.imageUrl is string && data.imageUrl.size() >= 5 && data.imageUrl.size() <= 300
+        && data.featured is bool
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreLegalConfig(data) {
+      return data.keys().hasAll([
+          'brandName', 'legalEntityName', 'taxCode', 'businessLicenseNumber',
+          'licenseIssuedDate', 'licenseIssuedBy', 'address', 'hotline',
+          'supportEmail', 'moitStatus', 'moitRegistrationCode', 'moitVerificationUrl',
+          'bankBin', 'bankShortName', 'bankAccountNumber', 'bankAccountName', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'brandName', 'legalEntityName', 'taxCode', 'businessLicenseNumber',
+          'licenseIssuedDate', 'licenseIssuedBy', 'address', 'hotline',
+          'supportEmail', 'moitStatus', 'moitRegistrationCode', 'moitVerificationUrl',
+          'bankBin', 'bankShortName', 'bankAccountNumber', 'bankAccountName', 'updatedAt'
+        ])
+        && data.brandName is string && data.brandName.size() >= 2 && data.brandName.size() <= 80
+        && data.legalEntityName is string && data.legalEntityName.size() >= 4 && data.legalEntityName.size() <= 160
+        && data.taxCode is string && data.taxCode.size() >= 8 && data.taxCode.size() <= 32
+        && data.businessLicenseNumber is string && data.businessLicenseNumber.size() >= 4 && data.businessLicenseNumber.size() <= 64
+        && data.licenseIssuedDate is string && data.licenseIssuedDate.size() >= 4 && data.licenseIssuedDate.size() <= 40
+        && data.licenseIssuedBy is string && data.licenseIssuedBy.size() >= 4 && data.licenseIssuedBy.size() <= 160
+        && data.address is string && data.address.size() >= 6 && data.address.size() <= 240
+        && data.hotline is string && data.hotline.size() >= 8 && data.hotline.size() <= 32
+        && data.supportEmail is string && data.supportEmail.size() >= 5 && data.supportEmail.size() <= 100
+        && data.moitStatus in ['notified', 'pending_verification']
+        && data.moitRegistrationCode is string && data.moitRegistrationCode.size() <= 64
+        && data.moitVerificationUrl is string && data.moitVerificationUrl.size() <= 200
+        && data.bankBin is string && data.bankBin.size() >= 6 && data.bankBin.size() <= 8
+        && data.bankShortName is string && data.bankShortName.size() >= 2 && data.bankShortName.size() <= 40
+        && data.bankAccountNumber is string && data.bankAccountNumber.size() >= 6 && data.bankAccountNumber.size() <= 30
+        && data.bankAccountName is string && data.bankAccountName.size() >= 3 && data.bankAccountName.size() <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderCode', 'customerUid', 'customerName', 'customerPhone', 'customerEmail',
+          'shippingAddress', 'note', 'items', 'subtotalBeforeVatVnd', 'vatAmountVnd',
+          'shippingFeeVnd', 'grandTotalVnd', 'paymentMethod', 'paymentStatus',
+          'paymentTransactionId', 'paymentSignature', 'paymentSummary', 'orderStatus',
+          'personalDataConsent', 'crossBorderConsent', 'termsAccepted', 'policyVersion',
+          'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderCode', 'customerUid', 'customerName', 'customerPhone', 'customerEmail',
+          'shippingAddress', 'note', 'items', 'subtotalBeforeVatVnd', 'vatAmountVnd',
+          'shippingFeeVnd', 'grandTotalVnd', 'paymentMethod', 'paymentStatus',
+          'paymentTransactionId', 'paymentSignature', 'paymentSummary', 'orderStatus',
+          'personalDataConsent', 'crossBorderConsent', 'termsAccepted', 'policyVersion',
+          'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.orderCode is string && data.orderCode.size() >= 6 && data.orderCode.size() <= 32 && data.orderCode.matches('^[A-Z0-9\\-]+$')
+        && data.customerUid is string && data.customerUid.size() >= 1 && data.customerUid.size() <= 128
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
+        && data.customerPhone is string && data.customerPhone.size() >= 9 && data.customerPhone.size() <= 20
+        && data.customerEmail is string && data.customerEmail.size() >= 5 && data.customerEmail.size() <= 120
+        && data.shippingAddress is string && data.shippingAddress.size() >= 8 && data.shippingAddress.size() <= 260
+        && data.note is string && data.note.size() <= 300
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 20 && data.items[0] is map
+        && data.subtotalBeforeVatVnd is number && data.subtotalBeforeVatVnd >= 10000 && data.subtotalBeforeVatVnd <= 500000000
+        && data.vatAmountVnd is number && data.vatAmountVnd >= 0 && data.vatAmountVnd <= 100000000
+        && data.shippingFeeVnd is number && data.shippingFeeVnd >= 0 && data.shippingFeeVnd <= 500000
+        && data.grandTotalVnd is number && data.grandTotalVnd >= 10000 && data.grandTotalVnd <= 500000000
+        && data.paymentMethod in ['vietqr', 'visa', 'paypal', 'momo']
+        && data.paymentStatus in ['pending', 'paid', 'refunded', 'failed']
+        && data.paymentTransactionId is string && data.paymentTransactionId.size() <= 64
+        && data.paymentSignature is string && data.paymentSignature.size() <= 80
+        && data.paymentSummary is string && data.paymentSummary.size() <= 180
+        && data.orderStatus in ['pending_confirmation', 'preparing', 'shipping', 'completed', 'refund_requested', 'refunded', 'cancelled']
+        // Compliance Items #3, #4, #5: Mandatory explicit consent flags
+        && data.personalDataConsent is bool && data.personalDataConsent == true
+        && data.termsAccepted is bool && data.termsAccepted == true
+        && data.crossBorderConsent is bool
+        && (
+          !(data.paymentMethod in ['visa', 'paypal']) || data.crossBorderConsent == true
+        )
+        && data.policyVersion is string && data.policyVersion.size() >= 2 && data.policyVersion.size() <= 32
+        && data.adminNote is string && data.adminNote.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConsentLog(data) {
+      return data.keys().hasAll([
+          'userUid', 'userEmail', 'actionType', 'scope', 'crossBorderDisclosed',
+          'policyVersion', 'orderCode', 'note', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userUid', 'userEmail', 'actionType', 'scope', 'crossBorderDisclosed',
+          'policyVersion', 'orderCode', 'note', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.userUid is string && data.userUid.size() >= 1 && data.userUid.size() <= 128
+        && data.userEmail is string && data.userEmail.size() >= 5 && data.userEmail.size() <= 120
+        && data.actionType in ['order_consent', 'withdraw_consent', 'delete_data_request']
+        && data.scope is string && data.scope.size() >= 3 && data.scope.size() <= 200
+        && data.crossBorderDisclosed is bool
+        && data.policyVersion is string && data.policyVersion.size() >= 2 && data.policyVersion.size() <= 32
+        && data.orderCode is string && data.orderCode.size() <= 32
+        && data.note is string && data.note.size() <= 300
+        && data.status in ['recorded', 'pending_review', 'processed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.keys().hasAll([
+          'orderId', 'orderCode', 'customerUid', 'customerEmail', 'ticketType',
+          'reason', 'status', 'adminResponse', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'orderCode', 'customerUid', 'customerEmail', 'ticketType',
+          'reason', 'status', 'adminResponse', 'createdAt', 'updatedAt'
+        ])
+        && data.orderId is string && isValidId(data.orderId)
+        && data.orderCode is string && data.orderCode.size() >= 6 && data.orderCode.size() <= 32
+        && data.customerUid is string && data.customerUid.size() >= 1 && data.customerUid.size() <= 128
+        && data.customerEmail is string && data.customerEmail.size() >= 5 && data.customerEmail.size() <= 120
+        && data.ticketType in ['defect_refund', 'non_delivery_refund', 'size_exchange', 'complaint']
+        && data.reason is string && data.reason.size() >= 5 && data.reason.size() <= 500
+        && data.status in ['open', 'in_review', 'resolved', 'refunded']
+        && data.adminResponse is string && data.adminResponse.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Public catalog (no PII), Admin-only writes
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'sku', 'name', 'category', 'categoryLabel', 'shortDescription',
+          'material', 'careInstructions', 'priceVnd', 'originalPriceVnd',
+          'promoStartDate', 'promoEndDate', 'promoTerms', 'sizes', 'colors',
+          'stock', 'imageUrl', 'featured', 'active', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // Public business legal info & VietQR receiving config, Admin-only writes
+    match /store_config/{configId} {
+      allow get: if configId == 'legal';
+      allow list: if false;
+      allow create: if isAdmin()
+        && configId == 'legal'
+        && isValidStoreLegalConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && configId == 'legal'
+        && isValidStoreLegalConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName', 'legalEntityName', 'taxCode', 'businessLicenseNumber',
+          'licenseIssuedDate', 'licenseIssuedBy', 'address', 'hotline',
+          'supportEmail', 'moitStatus', 'moitRegistrationCode', 'moitVerificationUrl',
+          'bankBin', 'bankShortName', 'bankAccountNumber', 'bankAccountName', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Customer Orders (Strict PII isolation)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (
+        isAdmin() || (isVerifiedUser() && existing().customerUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && existing().customerUid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().customerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().orderStatus in ['pending_confirmation', 'preparing'];
+      allow update: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().customerUid == existing().customerUid
+        && incoming().orderCode == existing().orderCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Admin manages fulfillment & refund statuses
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'orderStatus', 'paymentStatus', 'adminNote', 'updatedAt'
+          ]))
+          ||
+          // Tier 2: Owner may cancel before preparation or mark refund_requested on non-terminal orders
+          (
+            existing().customerUid == request.auth.uid
+            && !(existing().orderStatus in ['completed', 'refunded', 'cancelled'])
+            && (
+              (
+                existing().orderStatus == 'pending_confirmation'
+                && incoming().orderStatus == 'cancelled'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'updatedAt'])
+              )
+              ||
+              (
+                incoming().orderStatus == 'refund_requested'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'updatedAt'])
+              )
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // Personal Data Consent & Privacy Request Audit Logs
+    match /consent_logs/{logId} {
+      allow get: if isValidId(logId) && (
+        isAdmin() || (isVerifiedUser() && existing().userUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && existing().userUid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidConsentLog(incoming())
+        && incoming().userUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().status in ['recorded', 'pending_review'];
+      allow update: if isAdmin()
+        && isValidId(logId)
+        && isValidConsentLog(incoming())
+        && incoming().userUid == existing().userUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'note', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Support / Refund / Complaint Tickets bound to existing customer orders
+    match /support_tickets/{ticketId} {
+      allow get: if isValidId(ticketId) && (
+        isAdmin() || (isVerifiedUser() && existing().customerUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && existing().customerUid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(ticketId)
+        && isValidSupportTicket(incoming())
+        && incoming().customerUid == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().adminResponse == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/orders/$(incoming().orderId))
+        && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.customerUid == request.auth.uid;
+      allow update: if isAdmin()
+        && isValidId(ticketId)
+        && isValidSupportTicket(incoming())
+        && incoming().customerUid == existing().customerUid
+        && incoming().orderId == existing().orderId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminResponse', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Admin role documents
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isRootAdmin() || (isVerifiedUser() && request.auth.uid == adminUid));
+      allow list: if isRootAdmin();
+      allow create: if isRootAdmin()
+        && isValidId(adminUid)
+        && incoming().keys().hasAll(['email', 'createdAt'])
+        && incoming().keys().hasOnly(['email', 'createdAt'])
+        && incoming().email is string && incoming().email.size() >= 5 && incoming().email.size() <= 120
+        && incoming().createdAt == request.time;
+      allow update: if isRootAdmin()
+        && isValidId(adminUid)
+        && incoming().keys().hasAll(['email', 'createdAt'])
+        && incoming().keys().hasOnly(['email', 'createdAt'])
+        && incoming().email is string && incoming().email.size() >= 5 && incoming().email.size() <= 120
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isRootAdmin() && isValidId(adminUid);
+    }
+  }
+}

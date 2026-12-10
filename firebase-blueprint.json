@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Clothing catalog item with VAT-inclusive pricing and compliant promotion fields.",
+      "type": "object",
+      "properties": {
+        "sku": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["ao-khoac", "so-mi-len", "quan-au", "dam-vay"] },
+        "categoryLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "shortDescription": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "material": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "careInstructions": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "priceVnd": { "type": "number" },
+        "originalPriceVnd": { "type": "number" },
+        "vatIncluded": { "type": "boolean" },
+        "vatRate": { "type": "number" },
+        "promoStartDate": { "type": "string", "maxLength": 30 },
+        "promoEndDate": { "type": "string", "maxLength": 30 },
+        "promoTerms": { "type": "string", "maxLength": 500 },
+        "sizes": { "type": "array" },
+        "colors": { "type": "array" },
+        "stock": { "type": "number" },
+        "imageUrl": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "featured": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "sku", "name", "category", "categoryLabel", "shortDescription",
+        "material", "careInstructions", "priceVnd", "originalPriceVnd",
+        "vatIncluded", "vatRate", "promoStartDate", "promoEndDate", "promoTerms",
+        "sizes", "colors", "stock", "imageUrl", "featured", "active",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "StoreLegalConfig": {
+      "title": "StoreLegalConfig",
+      "description": "Public business owner legal disclosure, online.gov.vn status, and VietQR bank receiving info.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "legalEntityName": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "taxCode": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "businessLicenseNumber": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "licenseIssuedDate": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "licenseIssuedBy": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "address": { "type": "string", "minLength": 6, "maxLength": 240 },
+        "hotline": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "supportEmail": { "type": "string", "minLength": 5, "maxLength": 100 },
+        "moitStatus": { "type": "string", "enum": ["notified", "pending_verification"] },
+        "moitRegistrationCode": { "type": "string", "maxLength": 64 },
+        "moitVerificationUrl": { "type": "string", "maxLength": 200 },
+        "bankBin": { "type": "string", "minLength": 6, "maxLength": 8 },
+        "bankShortName": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "bankAccountNumber": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "bankAccountName": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brandName", "legalEntityName", "taxCode", "businessLicenseNumber",
+        "licenseIssuedDate", "licenseIssuedBy", "address", "hotline",
+        "supportEmail", "moitStatus", "moitRegistrationCode", "moitVerificationUrl",
+        "bankBin", "bankShortName", "bankAccountNumber", "bankAccountName", "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order with verified payment metadata, VAT breakdown, and legal consent proof.",
+      "type": "object",
+      "properties": {
+        "orderCode": { "type": "string", "minLength": 6, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "customerPhone": { "type": "string", "minLength": 9, "maxLength": 20 },
+        "customerEmail": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "shippingAddress": { "type": "string", "minLength": 8, "maxLength": 260 },
+        "note": { "type": "string", "maxLength": 300 },
+        "items": { "type": "array" },
+        "subtotalBeforeVatVnd": { "type": "number" },
+        "vatAmountVnd": { "type": "number" },
+        "shippingFeeVnd": { "type": "number" },
+        "grandTotalVnd": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["vietqr", "visa", "paypal", "momo"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid", "refunded", "failed"] },
+        "paymentTransactionId": { "type": "string", "maxLength": 64 },
+        "paymentSignature": { "type": "string", "maxLength": 80 },
+        "paymentSummary": { "type": "string", "maxLength": 180 },
+        "orderStatus": { "type": "string", "enum": ["pending_confirmation", "preparing", "shipping", "completed", "refund_requested", "refunded", "cancelled"] },
+        "personalDataConsent": { "type": "boolean" },
+        "crossBorderConsent": { "type": "boolean" },
+        "termsAccepted": { "type": "boolean" },
+        "policyVersion": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "adminNote": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderCode", "customerUid", "customerName", "customerPhone", "customerEmail",
+        "shippingAddress", "note", "items", "subtotalBeforeVatVnd", "vatAmountVnd",
+        "shippingFeeVnd", "grandTotalVnd", "paymentMethod", "paymentStatus",
+        "paymentTransactionId", "paymentSignature", "paymentSummary", "orderStatus",
+        "personalDataConsent", "crossBorderConsent", "termsAccepted", "policyVersion",
+        "adminNote", "createdAt", "updatedAt"
+      ]
+    },
+    "ConsentLog": {
+      "title": "ConsentLog",
+      "description": "Audit record of personal data consent, cross-border data consent, or deletion/withdrawal request.",
+      "type": "object",
+      "properties": {
+        "userUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userEmail": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "actionType": { "type": "string", "enum": ["order_consent", "withdraw_consent", "delete_data_request"] },
+        "scope": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "crossBorderDisclosed": { "type": "boolean" },
+        "policyVersion": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "orderCode": { "type": "string", "maxLength": 32 },
+        "note": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["recorded", "pending_review", "processed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userUid", "userEmail", "actionType", "scope", "crossBorderDisclosed",
+        "policyVersion", "orderCode", "note", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer return, refund, or complaint ticket referencing a specific order.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "orderCode": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerEmail": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "ticketType": { "type": "string", "enum": ["defect_refund", "non_delivery_refund", "size_exchange", "complaint"] },
+        "reason": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["open", "in_review", "resolved", "refunded"] },
+        "adminResponse": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderId", "orderCode", "customerUid", "customerEmail", "ticketType",
+        "reason", "status", "adminResponse", "createdAt", "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin account entry.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public fashion product catalog, writable only by verified admins."
+    },
+    "/store_config/{configId}": {
+      "schema": { "$ref": "#/entities/StoreLegalConfig" },
+      "description": "Public legal business disclosure and online.gov.vn status, writable only by verified admins."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders containing PII, readable only by order owner or verified admins."
+    },
+    "/consent_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ConsentLog" },
+      "description": "Timestamped personal data consent & privacy request audit trail."
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Customer refund, exchange, and complaint tickets bound to existing orders."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role registry managed by root admin."
+    }
+  }
+}
